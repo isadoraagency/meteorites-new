@@ -8,8 +8,8 @@ $breakpoint-md: 1024px;
 $breakpoint-lg: 1200px;
 
 //font family
-$font-base: 'Space Grotesk', sans-serif;
-$font-heading: 'Chakra Petch', sans-serif;
+$font-base: var(--font-space-grotesk), sans-serif;
+$font-heading: var(--font-chakra-petch), sans-serif;
 $font-sub: Arial, sans-serif;
 
 //spacing
