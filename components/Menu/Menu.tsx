@@ -4,7 +4,7 @@ import { AnimatePresence, m } from "framer-motion";
 import "./Menu.scss";
 
 import { scrollToAnchor } from "../../lib/scroll";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Sources from "../Sources/Sources";
 import Credits from "../Credits/Credits";
 import About from "../About/About";
@@ -28,6 +28,18 @@ export default function Menu({ menuContent }: MenuProps) {
 
   useModalOverlay(isOpenMenu || activeModal !== "close");
 
+  // While the menu is open the page is locked (body position: fixed), so the
+  // jump has to wait until useModalOverlay has unlocked it and restored the
+  // old scroll position. This effect is declared after useModalOverlay, so it
+  // runs after it in the same commit.
+  const pendingAnchorRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (isOpenMenu || !pendingAnchorRef.current) return;
+    const target = pendingAnchorRef.current;
+    pendingAnchorRef.current = null;
+    scrollToAnchor(target);
+  }, [isOpenMenu]);
+
   const handleMenuItemClick = (action: string) => {
     if (action !== "close") {
       setActiveModal(action);
@@ -45,8 +57,39 @@ export default function Menu({ menuContent }: MenuProps) {
 
   const moveToItem = (e: React.MouseEvent, el: string) => {
     e.preventDefault();
-    scrollToAnchor(el);
+    pendingAnchorRef.current = el;
+    setIsOpenMenu(false);
   };
+
+
+  // const moveToItem = (e: React.MouseEvent, el : string) => {
+  //   e.preventDefault();
+  //
+  //   // gsap.to(window, {duration: 0, scrollTo: {y: el}});
+  //
+  //   // Disable all ScrollTriggers snapping during scroll
+  //   const triggers = ScrollTrigger.getAll();
+  //   triggers.forEach(st => {
+  //     if (st.vars.snap) {
+  //       st.disable(false);
+  //     }
+  //   });
+  //
+  //   gsap.to(window, {
+  //     duration: 0,
+  //     scrollTo: {y: el, autoKill: true},
+  //     ease: "power2.inOut",
+  //     onComplete: () => {
+  //       // Re-enable ScrollTriggers
+  //       triggers.forEach(st => {
+  //         if (st.vars.snap) {
+  //           st.enable(false);
+  //         }
+  //       });
+  //       ScrollTrigger.refresh();
+  //     }
+  //   });
+  // }
 
   const options = {
     iterations: 8,
@@ -199,13 +242,12 @@ export default function Menu({ menuContent }: MenuProps) {
                           {list[0].large.map((item, i) => (
                             <li className="h5" key={`large-item-${i}`}>
                               <button
+                                  data-id={item.action}
+
                                 ref={(el) => {
                                   if (el) topItemsRef.current[i] = el;
                                 }}
-                                onClick={(e) => {
-                                  setIsOpenMenu(false);
-                                  moveToItem(e, "#" + item.action);
-                                }}
+                                onClick={(e) => moveToItem(e, "#" + item.action)}
                                 onMouseEnter={() => setIsTopLinkHover(true)}
                                 onMouseLeave={() => setIsTopLinkHover(false)}
                               >
